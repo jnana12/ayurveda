@@ -148,6 +148,18 @@ function extractCustomImageUrl(obj: Record<string, string>): string | null {
     return toDriveDirectUrl(filename);
   }
 
+  // Fallback: scan any cell in the row for a Google Drive URL
+  for (const val of Object.values(obj)) {
+    const trimmed = val?.trim();
+    if (
+      trimmed &&
+      (trimmed.includes('drive.google.com') ||
+        trimmed.includes('lh3.googleusercontent.com'))
+    ) {
+      return toDriveDirectUrl(trimmed);
+    }
+  }
+
   return null;
 }
 

@@ -17,7 +17,7 @@
  */
 
 /** Interval (ms) between automatic polls of the Google Sheet. */
-export const POLL_INTERVAL_MS = 15_000;
+export const POLL_INTERVAL_MS = 60_000;
 
 // ── Google Drive link → direct image URL ───────────────────────────────────
 

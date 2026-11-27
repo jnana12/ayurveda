@@ -146,19 +146,13 @@ async function syncFromGoogleSheet(): Promise<DeltaSyncResult> {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'Google Sheet sync failed';
-    // If Sheet fetch fails, try Supabase as fallback
-    console.warn('[sync] Google Sheet failed, trying Supabase:', message);
-    try {
-      return await syncFromSupabase();
-    } catch {
-      return {
-        outcome: 'error',
-        isOnline: true,
-        syncedCount: 0,
-        lastSyncedAt: toDisplayLastSync(await readLastSyncTimestamp()),
-        errorMessage: message,
-      };
-    }
+    return {
+      outcome: 'error',
+      isOnline: true,
+      syncedCount: 0,
+      lastSyncedAt: toDisplayLastSync(await readLastSyncTimestamp()),
+      errorMessage: message,
+    };
   }
 }
 

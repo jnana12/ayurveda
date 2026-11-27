@@ -17,7 +17,7 @@
  */
 
 /** Interval (ms) between automatic polls of the Google Sheet. */
-export const POLL_INTERVAL_MS = 60_000;
+export const POLL_INTERVAL_MS = 15_000;
 
 // ── Google Drive link → direct image URL ───────────────────────────────────
 
@@ -97,7 +97,7 @@ export async function fetchSheetData(
   const sheetId = extractSheetId(sheetUrlOrId);
   const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&gid=${gid}`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Google Sheet fetch failed (HTTP ${response.status})`);
   }

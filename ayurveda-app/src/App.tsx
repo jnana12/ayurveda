@@ -278,8 +278,7 @@ export function App() {
           Create a file <code className="rounded bg-black/5 px-1 py-0.5 font-mono dark:bg-white/10">ayurveda-app/.env</code> with:
         </p>
         <pre className="rounded-xl bg-black/5 px-5 py-3 text-left text-xs font-mono text-[#2A2A25] dark:bg-white/[0.06] dark:text-[#D4E0D8]">
-{`VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key`}
+          {'VITE_SUPABASE_URL=https://your-project.supabase.co\nVITE_SUPABASE_ANON_KEY=your-anon-key'}
         </pre>
         <p className="text-xs text-[#8C887E]">Then restart the dev server with <code className="rounded bg-black/5 px-1 font-mono dark:bg-white/10">npm run dev</code>.</p>
       </div>

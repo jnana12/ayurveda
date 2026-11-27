@@ -1,11 +1,13 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Network } from '@capacitor/network';
 import { Leaf, Moon, RefreshCw, Sun } from 'lucide-react';
 import { MedicineDetail } from './components/MedicineDetail';
 import { MedicineList } from './components/MedicineList';
+import { SplashScreen } from './components/SplashScreen';
 import { SyncStatusBanner } from './components/SyncStatusBanner';
 import { localDb } from './lib/localDb';
+import { POLL_INTERVAL_MS } from './lib/googleSheets';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { runDeltaSync } from './lib/syncEngine';
 import type { LocalMedicine, SyncStatus } from './types/medicine';
@@ -94,6 +96,10 @@ export function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [isLoadingLocal, setIsLoadingLocal] = useState(true);
 
+  // Splash screen state
+  const [showSplash, setShowSplash] = useState(true);
+  const [dataReady, setDataReady] = useState(false);
+
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
     isSyncing: false,
@@ -102,6 +108,9 @@ export function App() {
     syncedCount: 0,
     errorMessage: null,
   });
+
+  // Polling interval ref for Google Sheets auto-refresh
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -174,7 +183,24 @@ export function App() {
       }
 
       if (active) {
-        void triggerSync();
+        const result = await runDeltaSync();
+        if (!active) return;
+
+        setSyncStatus({
+          isOnline: result.isOnline,
+          isSyncing: false,
+          lastSyncedAt: result.lastSyncedAt,
+          outcome: result.outcome,
+          syncedCount: result.syncedCount,
+          errorMessage: result.errorMessage,
+        });
+
+        if (result.outcome === 'synced' && result.syncedCount > 0) {
+          await refreshFromLocalDb();
+        }
+
+        // Mark data ready for splash screen dismissal
+        setDataReady(true);
       }
     }
 
@@ -207,6 +233,7 @@ export function App() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
+    // Supabase realtime channel (kept as secondary live-sync)
     const realtimeChannel = supabase
       ? supabase
           .channel('medicines-live-sync')
@@ -220,6 +247,11 @@ export function App() {
           .subscribe()
       : null;
 
+    // Google Sheets polling — auto-refresh every POLL_INTERVAL_MS
+    pollIntervalRef.current = setInterval(() => {
+      void triggerSync();
+    }, POLL_INTERVAL_MS);
+
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
@@ -229,6 +261,9 @@ export function App() {
         void supabase.removeChannel(realtimeChannel);
       }
       void listenerPromise.then((handle) => handle?.remove());
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -265,20 +300,31 @@ export function App() {
   };
 
   // ── Conditional render AFTER all hooks ──────────────────────────────────────
-  if (!isSupabaseConfigured) {
+
+  // Splash screen overlay
+  if (showSplash) {
+    return (
+      <SplashScreen
+        dataReady={dataReady}
+        onFinished={() => setShowSplash(false)}
+      />
+    );
+  }
+
+  if (!isSupabaseConfigured && !import.meta.env.VITE_GOOGLE_SHEET_ID) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F6F1] px-6 text-center dark:bg-[#070B09]">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 dark:bg-red-900/40">
           <span className="text-2xl">⚠️</span>
         </div>
         <h2 className="font-serif text-xl font-semibold text-[#141715] dark:text-[#F2EFE9]">
-          Supabase not configured
+          No data source configured
         </h2>
         <p className="max-w-sm text-sm text-[#5A5750] dark:text-[#A9B5AD]">
-          Create a file <code className="rounded bg-black/5 px-1 py-0.5 font-mono dark:bg-white/10">ayurveda-app/.env</code> with:
+          Add one of these to <code className="rounded bg-black/5 px-1 py-0.5 font-mono dark:bg-white/10">ayurveda-app/.env</code>:
         </p>
         <pre className="rounded-xl bg-black/5 px-5 py-3 text-left text-xs font-mono text-[#2A2A25] dark:bg-white/[0.06] dark:text-[#D4E0D8]">
-          {'VITE_SUPABASE_URL=https://your-project.supabase.co\nVITE_SUPABASE_ANON_KEY=your-anon-key'}
+          {'# Option 1: Google Sheet (recommended)\nVITE_GOOGLE_SHEET_ID=your-google-sheet-id\n\n# Option 2: Supabase\nVITE_SUPABASE_URL=https://your-project.supabase.co\nVITE_SUPABASE_ANON_KEY=your-anon-key'}
         </pre>
         <p className="text-xs text-[#8C887E]">Then restart the dev server with <code className="rounded bg-black/5 px-1 font-mono dark:bg-white/10">npm run dev</code>.</p>
       </div>
@@ -309,7 +355,17 @@ export function App() {
             className="group flex min-w-0 items-center gap-2.5 text-left"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E4D3B] text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-400 dark:text-[#070B09]">
-              <Leaf className="h-[18px] w-[18px]" />
+              <img
+                src="/app-logo.svg"
+                alt=""
+                className="h-7 w-7 rounded-lg"
+                onError={(e) => {
+                  // Fallback to Leaf icon if SVG not found
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                }}
+              />
+              <Leaf className="hidden h-[18px] w-[18px]" />
             </div>
             <div className="min-w-0">
               <span className="block truncate font-serif text-xl font-semibold tracking-tight text-[#141715] dark:text-[#F2EFE9]">

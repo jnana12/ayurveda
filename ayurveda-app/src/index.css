@@ -29,7 +29,7 @@
   }
 }
 
-/* Simple fade-in — no blur, no transform on many elements */
+/* ── Simple fade-in ─────────────────────────────────────────────── */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -67,12 +67,78 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* ── Splash screen animations ──────────────────────────────────── */
+
+/* Radial gradient utility */
+.bg-gradient-radial {
+  background-image: radial-gradient(circle, var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to));
+}
+
+/* Logo entrance: scale up from small + fade in */
+@keyframes splashLogoIn {
+  0%   { opacity: 0; transform: scale(0.4); }
+  50%  { opacity: 1; transform: scale(1.06); }
+  70%  { transform: scale(0.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.splash-logo-in {
+  animation: splashLogoIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+/* Text slides up */
+@keyframes splashTextIn {
+  0%   { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.splash-text-in {
+  animation: splashTextIn 0.6s ease-out 0.65s both;
+}
+
+/* Loading dots pulse */
+@keyframes splashDotPulse {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1.2); }
+}
+
+.splash-dot {
+  animation: splashDotPulse 1.4s ease-in-out infinite both;
+}
+
+/* Radial glow gentle pulse */
+@keyframes splashGlow {
+  0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+.splash-glow {
+  animation: splashGlow 3s ease-in-out infinite;
+}
+
+/* Splash exit: scale up + fade out */
+@keyframes splashExit {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+.splash-exit {
+  animation: splashExit 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-text-reveal,
   .animate-card-up,
   .animate-view-morph,
-  .animate-pulse-beacon {
+  .animate-pulse-beacon,
+  .splash-logo-in,
+  .splash-text-in,
+  .splash-dot,
+  .splash-glow,
+  .splash-exit {
     animation: none !important;
   }
 }

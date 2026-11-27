@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8F6F1"/>
+      <stop offset="100%" stop-color="#EDE8DF"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E4D3B"/>
+      <stop offset="100%" stop-color="#143A2C"/>
+    </linearGradient>
+    <linearGradient id="pestle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D4A843"/>
+      <stop offset="100%" stop-color="#B8923A"/>
+    </linearGradient>
+    <linearGradient id="leaf1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2D7A5E"/>
+      <stop offset="100%" stop-color="#1E4D3B"/>
+    </linearGradient>
+    <linearGradient id="leaf2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3D9B73"/>
+      <stop offset="100%" stop-color="#2D7A5E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded rect -->
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+
+  <!-- Left leaf -->
+  <path d="M160 180 C130 130, 100 140, 110 180 C115 210, 145 220, 160 200 Z"
+        fill="url(#leaf1)" opacity="0.85"/>
+  <line x1="135" y1="175" x2="155" y2="195" stroke="#1E4D3B" stroke-width="1.5" opacity="0.4"/>
+
+  <!-- Right leaf -->
+  <path d="M340 170 C360 120, 400 125, 390 170 C385 205, 355 215, 340 195 Z"
+        fill="url(#leaf2)" opacity="0.8"/>
+  <line x1="370" y1="165" x2="350" y2="190" stroke="#1E4D3B" stroke-width="1.5" opacity="0.4"/>
+
+  <!-- Small accent leaf -->
+  <path d="M230 155 C220 130, 200 135, 210 155 C215 170, 230 170, 230 155 Z"
+        fill="#3D9B73" opacity="0.6"/>
+
+  <!-- Pestle (diagonal) -->
+  <g>
+    <line x1="310" y1="130" x2="240" y2="220"
+          stroke="url(#pestle)" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="315" cy="125" r="14" fill="url(#pestle)"/>
+    <!-- Pestle highlight -->
+    <line x1="306" y1="140" x2="248" y2="212"
+          stroke="#E8C76A" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+  </g>
+
+  <!-- Mortar bowl -->
+  <path d="M120 260 C120 260, 115 380, 190 410 C230 425, 282 425, 322 410 C397 380, 392 260, 392 260 Z"
+        fill="url(#bowl)"/>
+
+  <!-- Mortar rim -->
+  <rect x="100" y="248" width="312" height="24" rx="12" fill="#1E4D3B"/>
+  <!-- Rim highlight -->
+  <rect x="120" y="252" width="272" height="6" rx="3" fill="#2D7A5E" opacity="0.5"/>
+
+  <!-- Mortar inner shadow / herbs hint -->
+  <ellipse cx="256" cy="290" rx="110" ry="25" fill="#143A2C" opacity="0.4"/>
+
+  <!-- Small herb dots in mortar -->
+  <circle cx="220" cy="285" r="5" fill="#3D9B73" opacity="0.6"/>
+  <circle cx="260" cy="280" r="4" fill="#4DAA80" opacity="0.5"/>
+  <circle cx="290" cy="287" r="5" fill="#3D9B73" opacity="0.55"/>
+
+  <!-- Sparkle accents -->
+  <circle cx="150" cy="150" r="3" fill="#D4A843" opacity="0.6"/>
+  <circle cx="380" cy="160" r="2.5" fill="#D4A843" opacity="0.5"/>
+  <circle cx="130" cy="300" r="2" fill="#D4A843" opacity="0.4"/>
+</svg>

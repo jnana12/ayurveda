@@ -2,6 +2,7 @@ import { Network } from '@capacitor/network';
 import { Preferences } from '@capacitor/preferences';
 import { localDb } from './localDb';
 import { supabase } from './supabase';
+import { fetchSheetData, type SheetMedicineRow } from './googleSheets';
 import type {
   LocalMedicine,
   PublicMedicine,
@@ -47,17 +48,211 @@ async function persistLastSyncTimestamp(ts: string): Promise<void> {
   }
 }
 
+// ── Google Sheets sync ─────────────────────────────────────────────────────
+
+function sheetRowToLocal(row: SheetMedicineRow): LocalMedicine {
+  return {
+    sku_id: row.sku_id,
+    medicine_name: row.medicine_name,
+    sanskrit_name: row.sanskrit_name,
+    category: row.category,
+    what_it_fixes: row.what_it_fixes,
+    ingredients: row.ingredients,
+    specifications: row.specifications,
+    dosage: row.dosage,
+    contraindications: row.contraindications,
+    remote_image_url: row.image_url,
+    local_image_path: null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 /**
- * Performs a silent or manual delta sync:
- * 1. Checks @capacitor/network status; returns gracefully if offline.
- * 2. Queries Supabase for rows with updated_at > last_sync_timestamp.
- * 3. Upserts rows into local SQLite / IndexedDB (images load lazily in UI).
- * 4. Updates last_sync_timestamp.
- *
- * NOTE: Image caching is intentionally skipped here to keep sync fast.
- * Images are loaded lazily via <img> tags in the UI and cached by the
- * browser/service-worker automatically.
+ * Returns the Google Sheet URL/ID from env, or null if not configured.
  */
+function getSheetConfig(): string | null {
+  const raw =
+    (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() ?? '';
+  if (!raw || raw === 'your-google-sheet-id') return null;
+  return raw;
+}
+
+async function syncFromGoogleSheet(): Promise<DeltaSyncResult> {
+  const sheetId = getSheetConfig();
+  if (!sheetId) return syncFromSupabase(); // Fall back to Supabase
+
+  try {
+    const rows = await fetchSheetData(sheetId);
+
+    if (rows.length === 0) {
+      return {
+        outcome: 'up_to_date',
+        isOnline: true,
+        syncedCount: 0,
+        lastSyncedAt: new Date().toISOString(),
+        errorMessage: null,
+      };
+    }
+
+    // Build LocalMedicine rows with a content hash to detect changes
+    const incoming = rows.map(sheetRowToLocal);
+
+    // Get current local data to compare
+    const existing = await localDb.getAll();
+    const existingMap = new Map(existing.map((m) => [m.sku_id, m]));
+
+    // Find rows that actually changed
+    const changed: LocalMedicine[] = [];
+    for (const med of incoming) {
+      const old = existingMap.get(med.sku_id);
+      if (!old || hasChanged(old, med)) {
+        changed.push(med);
+      }
+    }
+
+    // Delete rows removed from the sheet
+    const incomingIds = incoming.map((m) => m.sku_id);
+    await localDb.deleteNotIn(incomingIds);
+
+    const now = new Date().toISOString();
+
+    if (changed.length > 0) {
+      await localDb.upsertMany(changed);
+      await persistLastSyncTimestamp(now);
+      return {
+        outcome: 'synced',
+        isOnline: true,
+        syncedCount: changed.length,
+        lastSyncedAt: now,
+        errorMessage: null,
+      };
+    }
+
+    return {
+      outcome: 'up_to_date',
+      isOnline: true,
+      syncedCount: 0,
+      lastSyncedAt: now,
+      errorMessage: null,
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Google Sheet sync failed';
+    // If Sheet fetch fails, try Supabase as fallback
+    console.warn('[sync] Google Sheet failed, trying Supabase:', message);
+    try {
+      return await syncFromSupabase();
+    } catch {
+      return {
+        outcome: 'error',
+        isOnline: true,
+        syncedCount: 0,
+        lastSyncedAt: toDisplayLastSync(await readLastSyncTimestamp()),
+        errorMessage: message,
+      };
+    }
+  }
+}
+
+function hasChanged(old: LocalMedicine, incoming: LocalMedicine): boolean {
+  return (
+    old.medicine_name !== incoming.medicine_name ||
+    old.sanskrit_name !== incoming.sanskrit_name ||
+    old.category !== incoming.category ||
+    old.what_it_fixes !== incoming.what_it_fixes ||
+    old.ingredients !== incoming.ingredients ||
+    old.specifications !== incoming.specifications ||
+    old.dosage !== incoming.dosage ||
+    old.contraindications !== incoming.contraindications ||
+    old.remote_image_url !== incoming.remote_image_url
+  );
+}
+
+// ── Supabase sync (fallback) ───────────────────────────────────────────────
+
+async function syncFromSupabase(): Promise<DeltaSyncResult> {
+  const lastSync = await readLastSyncTimestamp();
+
+  if (!supabase) {
+    return {
+      outcome: 'unconfigured',
+      isOnline: true,
+      syncedCount: 0,
+      lastSyncedAt: toDisplayLastSync(lastSync),
+      errorMessage:
+        'No data source configured. Set VITE_GOOGLE_SHEET_ID in .env.',
+    };
+  }
+
+  const { data, error } = await supabase
+    .from('medicines')
+    .select('*')
+    .gt('updated_at', lastSync)
+    .order('updated_at', { ascending: true });
+
+  if (error) {
+    return {
+      outcome: 'error',
+      isOnline: true,
+      syncedCount: 0,
+      lastSyncedAt: toDisplayLastSync(lastSync),
+      errorMessage: error.message,
+    };
+  }
+
+  const remoteRows = (data ?? []) as PublicMedicine[];
+
+  if (remoteRows.length === 0) {
+    return {
+      outcome: 'up_to_date',
+      isOnline: true,
+      syncedCount: 0,
+      lastSyncedAt: toDisplayLastSync(lastSync),
+      errorMessage: null,
+    };
+  }
+
+  let maxUpdatedAt = lastSync;
+  const upserts: LocalMedicine[] = [];
+
+  for (const row of remoteRows) {
+    upserts.push({
+      sku_id: row.sku_id,
+      medicine_name: row.medicine_name,
+      sanskrit_name: row.sanskrit_name ?? null,
+      category: row.category,
+      what_it_fixes: row.what_it_fixes,
+      ingredients: row.ingredients ?? null,
+      specifications: row.specifications ?? null,
+      dosage: row.dosage ?? null,
+      contraindications: row.contraindications ?? null,
+      remote_image_url: row.image_url ?? null,
+      local_image_path: null,
+      updated_at: row.updated_at,
+    });
+
+    if (row.updated_at > maxUpdatedAt) {
+      maxUpdatedAt = row.updated_at;
+    }
+  }
+
+  await localDb.upsertMany(upserts);
+
+  if (maxUpdatedAt > lastSync) {
+    await persistLastSyncTimestamp(maxUpdatedAt);
+  }
+
+  return {
+    outcome: 'synced',
+    isOnline: true,
+    syncedCount: upserts.length,
+    lastSyncedAt: toDisplayLastSync(maxUpdatedAt),
+    errorMessage: null,
+  };
+}
+
+// ── Public API ─────────────────────────────────────────────────────────────
+
 let activeSyncPromise: Promise<DeltaSyncResult> | null = null;
 
 export function runDeltaSync(): Promise<DeltaSyncResult> {
@@ -80,9 +275,8 @@ async function executeDeltaSync(): Promise<DeltaSyncResult> {
     // Fall back to navigator.onLine if Network plugin is unavailable
   }
 
-  const lastSync = await readLastSyncTimestamp();
-
   if (!isOnline) {
+    const lastSync = await readLastSyncTimestamp();
     return {
       outcome: 'offline',
       isOnline: false,
@@ -92,94 +286,6 @@ async function executeDeltaSync(): Promise<DeltaSyncResult> {
     };
   }
 
-  if (!supabase) {
-    return {
-      outcome: 'unconfigured',
-      isOnline: true,
-      syncedCount: 0,
-      lastSyncedAt: toDisplayLastSync(lastSync),
-      errorMessage:
-        'Supabase credentials are not configured (.env). Running in local offline mode.',
-    };
-  }
-
-  try {
-    // Single query: only fetch rows changed since last sync
-    const { data, error } = await supabase
-      .from('medicines')
-      .select('*')
-      .gt('updated_at', lastSync)
-      .order('updated_at', { ascending: true });
-
-    if (error) {
-      return {
-        outcome: 'error',
-        isOnline: true,
-        syncedCount: 0,
-        lastSyncedAt: toDisplayLastSync(lastSync),
-        errorMessage: error.message,
-      };
-    }
-
-    const remoteRows = (data ?? []) as PublicMedicine[];
-
-    if (remoteRows.length === 0) {
-      return {
-        outcome: 'up_to_date',
-        isOnline: true,
-        syncedCount: 0,
-        lastSyncedAt: toDisplayLastSync(lastSync),
-        errorMessage: null,
-      };
-    }
-
-    let maxUpdatedAt = lastSync;
-    const upserts: LocalMedicine[] = [];
-
-    for (const row of remoteRows) {
-      upserts.push({
-        sku_id: row.sku_id,
-        medicine_name: row.medicine_name,
-        sanskrit_name: row.sanskrit_name ?? null,
-        category: row.category,
-        what_it_fixes: row.what_it_fixes,
-        ingredients: row.ingredients ?? null,
-        specifications: row.specifications ?? null,
-        dosage: row.dosage ?? null,
-        contraindications: row.contraindications ?? null,
-        // Store the remote URL directly — browser will cache image on first load
-        remote_image_url: row.image_url ?? null,
-        local_image_path: null,
-        updated_at: row.updated_at,
-      });
-
-      if (row.updated_at > maxUpdatedAt) {
-        maxUpdatedAt = row.updated_at;
-      }
-    }
-
-    await localDb.upsertMany(upserts);
-
-    if (maxUpdatedAt > lastSync) {
-      await persistLastSyncTimestamp(maxUpdatedAt);
-    }
-
-    return {
-      outcome: 'synced',
-      isOnline: true,
-      syncedCount: upserts.length,
-      lastSyncedAt: toDisplayLastSync(maxUpdatedAt),
-      errorMessage: null,
-    };
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Unexpected sync failure';
-    return {
-      outcome: 'error',
-      isOnline: true,
-      syncedCount: 0,
-      lastSyncedAt: toDisplayLastSync(lastSync),
-      errorMessage: message,
-    };
-  }
+  // Try Google Sheets first (which falls back to Supabase internally)
+  return syncFromGoogleSheet();
 }

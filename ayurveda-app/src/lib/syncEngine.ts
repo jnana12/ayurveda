@@ -70,19 +70,21 @@ function sheetRowToLocal(row: SheetMedicineRow): LocalMedicine {
 /**
  * Returns the Google Sheet URL/ID from env, or null if not configured.
  */
-function getSheetConfig(): string | null {
+function getSheetConfig(): { id: string; gid: string } | null {
   const raw =
     (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() ?? '';
   if (!raw || raw === 'your-google-sheet-id') return null;
-  return raw;
+  const gid =
+    (import.meta.env.VITE_GOOGLE_SHEET_GID as string | undefined)?.trim() ?? '0';
+  return { id: raw, gid };
 }
 
 async function syncFromGoogleSheet(): Promise<DeltaSyncResult> {
-  const sheetId = getSheetConfig();
-  if (!sheetId) return syncFromSupabase(); // Fall back to Supabase
+  const config = getSheetConfig();
+  if (!config) return syncFromSupabase(); // Fall back to Supabase
 
   try {
-    const rows = await fetchSheetData(sheetId);
+    const rows = await fetchSheetData(config.id, config.gid);
 
     if (rows.length === 0) {
       return {

@@ -295,18 +295,8 @@ VITE_SUPABASE_ANON_KEY=your-anon-key`}
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-[#F8F6F1] text-[#141715] dark:bg-[#070B09] dark:text-[#F2EFE9]">
-      {/* Atmospheric Aurora Mesh Background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div className="animate-aurora absolute -top-36 -left-24 h-[34rem] w-[34rem] bg-gradient-to-br from-[#9FE3BC]/50 via-[#D7EFE0]/35 to-transparent blur-3xl dark:from-[#12422E]/60 dark:via-[#1B5B40]/30" />
-        <div className="animate-aurora-slow absolute top-1/4 -right-32 h-[32rem] w-[32rem] bg-gradient-to-bl from-[#F7CFA0]/45 via-[#F4DEC2]/30 to-transparent blur-3xl dark:from-[#4C2A10]/35 dark:via-[#173E2D]/25" />
-        <div className="animate-aurora absolute -bottom-40 left-1/3 h-[28rem] w-[28rem] bg-gradient-to-tr from-[#B5DFCE]/40 to-transparent blur-3xl dark:from-[#0E2E24]/50" />
-      </div>
-
-      {/* Minimal Floating Glass Navigation */}
-      <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#F8F6F1]/75 backdrop-blur-2xl dark:border-white/[0.06] dark:bg-[#070B09]/75">
+      {/* Minimal Navigation */}
+      <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-[#F8F6F1] dark:border-white/[0.07] dark:bg-[#070B09]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <button
             type="button"

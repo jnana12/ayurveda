@@ -10,7 +10,6 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -30,108 +29,49 @@
   }
 }
 
-/* Masked editorial text reveal */
-@keyframes textRevealUp {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 105%, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Smooth luxury card entrance */
-@keyframes cardFadeUp {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-/* Seamless view morph */
-@keyframes viewMorph {
-  0% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translate3d(0, 14px, 0) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-/* Slow breathing aurora mesh */
-@keyframes auroraDrift {
-  0%,
-  100% {
-    border-radius: 60% 40% 55% 45% / 45% 58% 42% 55%;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    border-radius: 42% 58% 44% 56% / 58% 40% 60% 42%;
-    transform: translate3d(24px, -18px, 0) scale(1.08) rotate(10deg);
-  }
+/* Simple fade-in — no blur, no transform on many elements */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulseBeacon {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.75;
-  }
-  80%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
+  0%       { transform: scale(0.9); opacity: 0.75; }
+  80%, 100%{ transform: scale(2.4); opacity: 0; }
 }
 
-.animate-text-reveal {
-  animation: textRevealUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+.animate-fade-in {
+  animation: fadeIn 0.35s ease-out both;
 }
 
 .animate-card-up {
-  animation: cardFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeIn 0.3s ease-out both;
+}
+
+.animate-text-reveal {
+  animation: fadeIn 0.4s ease-out both;
 }
 
 .animate-view-morph {
-  animation: viewMorph 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeIn 0.3s ease-out both;
 }
 
-.animate-aurora {
-  animation: auroraDrift 18s ease-in-out infinite;
-}
-
-.animate-aurora-slow {
-  animation: auroraDrift 24s ease-in-out infinite reverse;
-}
+/* Aurora removed — replaced by static gradient in App.tsx */
+.animate-aurora      { }
+.animate-aurora-slow { }
 
 .animate-pulse-beacon {
   animation: pulseBeacon 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
   .animate-text-reveal,
   .animate-card-up,
   .animate-view-morph,
-  .animate-aurora,
-  .animate-aurora-slow,
   .animate-pulse-beacon {
     animation: none !important;
   }

@@ -85,6 +85,7 @@ export function App() {
       : false,
   );
 
+  // All hooks must be declared before any conditional return
   const [allMedicines, setAllMedicines] = useState<LocalMedicine[]>([]);
   const [filteredMedicines, setFilteredMedicines] = useState<LocalMedicine[]>([]);
   const [selectedMedicine, setSelectedMedicine] = useState<LocalMedicine | null>(
@@ -262,6 +263,28 @@ export function App() {
     await localDb.upsertMany(SAMPLE_DEMO_MEDICINES);
     await refreshFromLocalDb(searchQuery, selectedCategory);
   };
+
+  // ── Conditional render AFTER all hooks ──────────────────────────────────────
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F6F1] px-6 text-center dark:bg-[#070B09]">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 dark:bg-red-900/40">
+          <span className="text-2xl">⚠️</span>
+        </div>
+        <h2 className="font-serif text-xl font-semibold text-[#141715] dark:text-[#F2EFE9]">
+          Supabase not configured
+        </h2>
+        <p className="max-w-sm text-sm text-[#5A5750] dark:text-[#A9B5AD]">
+          Create a file <code className="rounded bg-black/5 px-1 py-0.5 font-mono dark:bg-white/10">ayurveda-app/.env</code> with:
+        </p>
+        <pre className="rounded-xl bg-black/5 px-5 py-3 text-left text-xs font-mono text-[#2A2A25] dark:bg-white/[0.06] dark:text-[#D4E0D8]">
+{`VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key`}
+        </pre>
+        <p className="text-xs text-[#8C887E]">Then restart the dev server with <code className="rounded bg-black/5 px-1 font-mono dark:bg-white/10">npm run dev</code>.</p>
+      </div>
+    );
+  }
 
   let syncLabel = 'Offline';
   if (syncStatus.isSyncing) {

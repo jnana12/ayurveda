@@ -48,6 +48,104 @@ export function toDriveDirectUrl(url: string | null | undefined): string | null 
   return trimmed;
 }
 
+// ── Automatic web image fallback (Wikipedia / Wikimedia Commons) ───────────
+
+const webImageCache = new Map<string, string | null>();
+
+function buildSearchCandidates(
+  medicineName: string,
+  sanskritName: string | null,
+): string[] {
+  const candidates: string[] = [];
+
+  // 1. Botanical/Sanskrit name before parentheses (e.g. "Withania somnifera (Balya)")
+  if (sanskritName) {
+    const cleanSanskrit = sanskritName.replace(/\(.*?\)/g, '').trim();
+    // Skip multi-herb lists like "Triphala" that are better searched by medicine name
+    if (cleanSanskrit && !cleanSanskrit.includes(',')) {
+      candidates.push(cleanSanskrit);
+    }
+  }
+
+  // 2. Base herb name without formulation suffix (e.g. "Ashwagandha Churna" -> "Ashwagandha")
+  const baseHerb = medicineName
+    .replace(
+      /\b(Churna|Vati|Satva|Ark|Arka|Taila|Ghrita|Kwath|Kwatha|Ras|Bhasma|Guggulu|Lehya|Asava|Arishta|Tablets?|Capsules?|Powder)\b/gi,
+      '',
+    )
+    .trim();
+  if (baseHerb && !candidates.includes(baseHerb)) {
+    candidates.push(baseHerb);
+  }
+
+  // 3. Full medicine name
+  if (medicineName && !candidates.includes(medicineName)) {
+    candidates.push(medicineName);
+  }
+
+  return candidates;
+}
+
+async function fetchWikipediaThumbnail(query: string): Promise<string | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`,
+      { signal: controller.signal },
+    );
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as {
+      type?: string;
+      thumbnail?: { source?: string };
+    };
+    if (data.type === 'disambiguation') return null;
+
+    const src = data.thumbnail?.source;
+    if (!src || /\.svg(\?|$)/i.test(src)) return null;
+    return src;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveWebImage(
+  medicineName: string,
+  sanskritName: string | null,
+): Promise<string | null> {
+  const cacheKey = `${medicineName}::${sanskritName ?? ''}`;
+  if (webImageCache.has(cacheKey)) {
+    return webImageCache.get(cacheKey) ?? null;
+  }
+
+  const candidates = buildSearchCandidates(medicineName, sanskritName);
+  for (const candidate of candidates) {
+    const url = await fetchWikipediaThumbnail(candidate);
+    if (url) {
+      webImageCache.set(cacheKey, url);
+      return url;
+    }
+  }
+
+  webImageCache.set(cacheKey, null);
+  return null;
+}
+
+function extractCustomImageUrl(obj: Record<string, string>): string | null {
+  const explicit = obj.image_url?.trim();
+  if (explicit) return toDriveDirectUrl(explicit);
+
+  // Also support pasting a Google Drive / http URL into image_filename
+  const filename = obj.image_filename?.trim();
+  if (filename && (/^https?:\/\//i.test(filename) || filename.includes('drive.google.com'))) {
+    return toDriveDirectUrl(filename);
+  }
+
+  return null;
+}
+
 // ── Sheet data types ───────────────────────────────────────────────────────
 
 export interface SheetMedicineRow {
@@ -153,9 +251,21 @@ export async function fetchSheetData(
       specifications: obj.specifications?.trim() || null,
       dosage: obj.dosage?.trim() || null,
       contraindications: obj.contraindications?.trim() || null,
-      image_url: toDriveDirectUrl(obj.image_url),
+      image_url: extractCustomImageUrl(obj),
     });
   }
+
+  // For rows without a custom Google Drive / Sheet image URL, fetch botanical image from web
+  await Promise.all(
+    medicines.map(async (med) => {
+      if (!med.image_url) {
+        med.image_url = await resolveWebImage(
+          med.medicine_name,
+          med.sanskrit_name,
+        );
+      }
+    }),
+  );
 
   return medicines;
 }

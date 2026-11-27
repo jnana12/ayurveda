@@ -1,0 +1,26 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Node & Vite build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local Excel sync cache & private spreadsheet data (contains PRIVATE_* columns)
+ayurveda-app/data/.sync-cache.json
+ayurveda-app/data/medicines.xlsx
+*.xlsx
+
+# Android Gradle build outputs & local SDK paths
+ayurveda-app/android/.gradle/
+ayurveda-app/android/app/build/
+ayurveda-app/android/build/
+ayurveda-app/android/local.properties
+*.apk
+*.aab
+
+# OS / Editor
+.DS_Store
+Thumbs.db

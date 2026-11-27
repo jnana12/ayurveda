@@ -67,7 +67,7 @@ function sheetRowToLocal(row: SheetMedicineRow): LocalMedicine {
   };
 }
 
-const FALLBACK_SHEET_ID = '17Z8twYV4U-e3_vcF_Xb4Nngfpy0HnKkS17TnZmcKJTk';
+const FALLBACK_SHEET_ID = '17Qe0sIFxtbltIM7waSR3esA0NLUQ0IG1lTJv52mQ5lM';
 const FALLBACK_SHEET_GID = '722446429';
 
 /**

@@ -67,15 +67,20 @@ function sheetRowToLocal(row: SheetMedicineRow): LocalMedicine {
   };
 }
 
+const FALLBACK_SHEET_ID = '1NCPAbb7N8rac_2EJNVWs76TWG_WEQKIicW2cwX40rUU';
+const FALLBACK_SHEET_GID = '1531022935';
+
 /**
- * Returns the Google Sheet URL/ID from env, or null if not configured.
+ * Returns the Google Sheet URL/ID from env (or public fallback), or null if disabled.
  */
 function getSheetConfig(): { id: string; gid: string } | null {
   const raw =
-    (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() ?? '';
+    (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() ||
+    FALLBACK_SHEET_ID;
   if (!raw || raw === 'your-google-sheet-id') return null;
   const gid =
-    (import.meta.env.VITE_GOOGLE_SHEET_GID as string | undefined)?.trim() ?? '0';
+    (import.meta.env.VITE_GOOGLE_SHEET_GID as string | undefined)?.trim() ||
+    FALLBACK_SHEET_GID;
   return { id: raw, gid };
 }
 

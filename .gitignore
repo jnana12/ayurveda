@@ -1,6 +1,8 @@
-# Secrets & local environment
+# Secrets & local environment – keep .env.production (safe public anon key)
 .env
-.env.*
+.env.local
+.env.*.local
+!.env.production
 !.env.example
 
 # Node & Vite build artifacts

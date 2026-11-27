@@ -87,7 +87,6 @@ export function App() {
 
   // All hooks must be declared before any conditional return
   const [allMedicines, setAllMedicines] = useState<LocalMedicine[]>([]);
-  const [filteredMedicines, setFilteredMedicines] = useState<LocalMedicine[]>([]);
   const [selectedMedicine, setSelectedMedicine] = useState<LocalMedicine | null>(
     null,
   );
@@ -114,17 +113,10 @@ export function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const refreshFromLocalDb = useCallback(
-    async (query: string, category: string) => {
-      const [all, matching] = await Promise.all([
-        localDb.getAll(),
-        localDb.search(query, category),
-      ]);
-      setAllMedicines(all);
-      setFilteredMedicines(matching);
-    },
-    [],
-  );
+  const refreshFromLocalDb = useCallback(async () => {
+    const all = await localDb.getAll();
+    setAllMedicines(all);
+  }, []);
 
   const triggerSync = useCallback(async () => {
     setSyncStatus((prev) => ({
@@ -144,8 +136,10 @@ export function App() {
       errorMessage: result.errorMessage,
     });
 
-    await refreshFromLocalDb(searchQuery, selectedCategory);
-  }, [refreshFromLocalDb, searchQuery, selectedCategory]);
+    if (result.outcome === 'synced' && result.syncedCount > 0) {
+      await refreshFromLocalDb();
+    }
+  }, [refreshFromLocalDb]);
 
   useEffect(() => {
     if (!selectedMedicine) return;
@@ -170,7 +164,6 @@ export function App() {
 
         if (!active) return;
         setAllMedicines(all);
-        setFilteredMedicines(all);
         setSyncStatus((prev) => ({
           ...prev,
           lastSyncedAt:
@@ -239,20 +232,27 @@ export function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    let active = true;
-    localDb
-      .search(searchQuery, selectedCategory)
-      .then((rows) => {
-        if (active) setFilteredMedicines(rows);
-      })
-      .catch(() => {
-        // Ignore transient search error
-      });
-    return () => {
-      active = false;
-    };
-  }, [searchQuery, selectedCategory, allMedicines]);
+  const filteredMedicines = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    const activeCat =
+      selectedCategory && selectedCategory !== 'All'
+        ? selectedCategory.trim().toLowerCase()
+        : null;
+
+    if (!needle && !activeCat) return allMedicines;
+
+    return allMedicines.filter((med) => {
+      if (activeCat && med.category.toLowerCase() !== activeCat) {
+        return false;
+      }
+      if (!needle) return true;
+      return (
+        med.medicine_name.toLowerCase().includes(needle) ||
+        (med.sanskrit_name ?? '').toLowerCase().includes(needle) ||
+        med.what_it_fixes.toLowerCase().includes(needle)
+      );
+    });
+  }, [allMedicines, searchQuery, selectedCategory]);
 
   const categories = useMemo(() => {
     const unique = new Set(allMedicines.map((m) => m.category).filter(Boolean));
@@ -261,7 +261,7 @@ export function App() {
 
   const handleLoadSampleData = async () => {
     await localDb.upsertMany(SAMPLE_DEMO_MEDICINES);
-    await refreshFromLocalDb(searchQuery, selectedCategory);
+    await refreshFromLocalDb();
   };
 
   // ── Conditional render AFTER all hooks ──────────────────────────────────────
@@ -325,7 +325,7 @@ export function App() {
               onClick={triggerSync}
               disabled={syncStatus.isSyncing || !syncStatus.isOnline}
               title="Tap to refresh catalog"
-              className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-[#3C3B36] backdrop-blur-md transition hover:bg-white disabled:opacity-70 dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-[#C5D1C8] dark:hover:bg-white/[0.1]"
+              className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#3C3B36] transition hover:bg-gray-50 disabled:opacity-70 dark:border-white/[0.09] dark:bg-white/[0.06] dark:text-[#C5D1C8] dark:hover:bg-white/[0.1]"
             >
               {syncStatus.isOnline ? (
                 <span className="relative flex h-2 w-2">
@@ -347,7 +347,7 @@ export function App() {
               type="button"
               onClick={() => setDarkMode((d) => !d)}
               aria-label="Toggle dark mode"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black/[0.07] bg-white/75 text-[#3C3B36] backdrop-blur-md transition hover:bg-white active:scale-95 dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-amber-300 dark:hover:bg-white/[0.1]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black/[0.07] bg-white text-[#3C3B36] transition hover:bg-gray-50 active:scale-95 dark:border-white/[0.09] dark:bg-white/[0.06] dark:text-amber-300 dark:hover:bg-white/[0.1]"
             >
               {darkMode ? (
                 <Sun className="h-4 w-4" />

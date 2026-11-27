@@ -24,13 +24,10 @@ interface DetailCardProps {
   delayMs?: number;
 }
 
-function DetailCard({ icon, title, content, delayMs = 0 }: DetailCardProps) {
+function DetailCard({ icon, title, content }: DetailCardProps) {
   if (!content) return null;
   return (
-    <section
-      style={{ animationDelay: `${delayMs}ms` }}
-      className="animate-card-up rounded-[24px] border border-black/[0.07] bg-white/80 p-5 shadow-[0_8px_28px_-16px_rgba(20,23,21,0.14)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-none"
-    >
+    <section className="rounded-[24px] border border-black/[0.07] bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#111A15] dark:shadow-none">
       <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wider text-[#2A624B] uppercase dark:text-emerald-300">
         {icon}
         <h2>{title}</h2>
@@ -46,29 +43,29 @@ export function MedicineDetail({ medicine, onBack }: MedicineDetailProps) {
   const imgSrc = resolveMedicineImageSrc(medicine);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   }, [medicine.sku_id]);
 
   return (
-    <article className="animate-view-morph space-y-5 pb-16">
+    <article className="space-y-5 pb-16">
       {/* Clean Floating Back Bar */}
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="group inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/80 px-4 py-2 text-xs font-semibold text-[#141715] backdrop-blur-md transition duration-200 hover:bg-white active:scale-95 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#F2EFE9] dark:hover:bg-white/[0.12]"
+          className="group inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 py-2 text-xs font-semibold text-[#141715] transition hover:bg-gray-50 active:scale-95 dark:border-white/[0.1] dark:bg-[#111A15] dark:text-[#F2EFE9] dark:hover:bg-white/[0.12]"
         >
           <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
           Back to Formulary
         </button>
 
-        <span className="rounded-full border border-black/[0.06] bg-white/60 px-3 py-1 font-mono text-[11px] font-medium text-[#6B675E] backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#9AA79E]">
+        <span className="rounded-full border border-black/[0.06] bg-white px-3 py-1 font-mono text-[11px] font-medium text-[#6B675E] dark:border-white/[0.08] dark:bg-[#111A15] dark:text-[#9AA79E]">
           {medicine.sku_id}
         </span>
       </div>
 
       {/* Editorial Split Hero */}
-      <div className="overflow-hidden rounded-[30px] border border-black/[0.07] bg-white/85 shadow-[0_20px_50px_-24px_rgba(20,23,21,0.2)] backdrop-blur-xl lg:grid lg:grid-cols-12 dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-none">
+      <div className="overflow-hidden rounded-[30px] border border-black/[0.07] bg-white shadow-sm lg:grid lg:grid-cols-12 dark:border-white/[0.08] dark:bg-[#111A15] dark:shadow-none">
         <div className="relative aspect-[16/10] w-full bg-[#EAE6DC] lg:col-span-5 lg:aspect-auto lg:min-h-[340px] dark:bg-[#111A15]">
           {imgSrc ? (
             <img

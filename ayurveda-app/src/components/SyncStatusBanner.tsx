@@ -18,7 +18,7 @@ export function SyncStatusBanner({
     <div className="space-y-2">
       {/* Minimal Status Toast Only When Needed */}
       {outcome === 'synced' && syncedCount > 0 && !errorMessage && (
-        <div className="animate-card-up flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-900 backdrop-blur-md dark:text-emerald-200">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:text-emerald-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>
@@ -34,7 +34,7 @@ export function SyncStatusBanner({
       )}
 
       {!isOnline && (
-        <div className="animate-card-up flex items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-900 backdrop-blur-md dark:text-amber-200">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2">
             <WifiOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
@@ -55,7 +55,7 @@ export function SyncStatusBanner({
       )}
 
       {errorMessage && (
-        <div className="animate-card-up flex items-start gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 backdrop-blur-md dark:text-amber-200">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>

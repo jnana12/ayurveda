@@ -58,7 +58,19 @@ async function persistLastSyncTimestamp(ts: string): Promise<void> {
  * Images are loaded lazily via <img> tags in the UI and cached by the
  * browser/service-worker automatically.
  */
-export async function runDeltaSync(): Promise<DeltaSyncResult> {
+let activeSyncPromise: Promise<DeltaSyncResult> | null = null;
+
+export function runDeltaSync(): Promise<DeltaSyncResult> {
+  if (activeSyncPromise) {
+    return activeSyncPromise;
+  }
+  activeSyncPromise = executeDeltaSync().finally(() => {
+    activeSyncPromise = null;
+  });
+  return activeSyncPromise;
+}
+
+async function executeDeltaSync(): Promise<DeltaSyncResult> {
   let isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
   try {

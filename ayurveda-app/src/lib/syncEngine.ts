@@ -67,8 +67,8 @@ function sheetRowToLocal(row: SheetMedicineRow): LocalMedicine {
   };
 }
 
-const FALLBACK_SHEET_ID = '1NCPAbb7N8rac_2EJNVWs76TWG_WEQKIicW2cwX40rUU';
-const FALLBACK_SHEET_GID = '1531022935';
+const FALLBACK_SHEET_ID = '17Z8twYV4U-e3_vcF_Xb4Nngfpy0HnKkS17TnZmcKJTk';
+const FALLBACK_SHEET_GID = '722446429';
 
 /**
  * Returns the Google Sheet URL/ID from env (or public fallback), or null if disabled.

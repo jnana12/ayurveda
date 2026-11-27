@@ -429,9 +429,15 @@ async function syncOnce(supabase, force = false) {
     const prevEntry = cache.rows?.[row.sku_id];
     let imageUrl = prevEntry?.imageUrl ?? null;
 
-    const needsSync = !prevEntry || prevEntry.rowHash !== rowHash;
+    const needsSync =
+      !prevEntry ||
+      prevEntry.rowHash !== rowHash ||
+      (matchedImagePath && !imageUrl);
     if (needsSync) {
-      const imageChanged = !prevEntry || prevEntry.imageHash !== imageHash;
+      const imageChanged =
+        !prevEntry ||
+        prevEntry.imageHash !== imageHash ||
+        (matchedImagePath && !imageUrl);
       if (imageChanged && matchedImagePath) {
         const ext = path.extname(matchedImagePath) || '.jpg';
         const safeSku = row.sku_id.replace(/[^a-zA-Z0-9._-]/g, '_');

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -41,6 +41,8 @@ function DetailCard({ icon, title, content }: DetailCardProps) {
 
 export function MedicineDetail({ medicine, onBack }: MedicineDetailProps) {
   const imgSrc = resolveMedicineImageSrc(medicine);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(imgSrc && failedSrc !== imgSrc);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -67,10 +69,11 @@ export function MedicineDetail({ medicine, onBack }: MedicineDetailProps) {
       {/* Editorial Split Hero */}
       <div className="overflow-hidden rounded-[30px] border border-black/[0.07] bg-white shadow-sm lg:grid lg:grid-cols-12 dark:border-white/[0.08] dark:bg-[#111A15] dark:shadow-none">
         <div className="relative aspect-[16/10] w-full bg-[#EAE6DC] lg:col-span-5 lg:aspect-auto lg:min-h-[340px] dark:bg-[#111A15]">
-          {imgSrc ? (
+          {showImage && imgSrc ? (
             <img
               src={imgSrc}
               alt={medicine.medicine_name}
+              onError={() => setFailedSrc(imgSrc)}
               className="h-full w-full object-cover"
             />
           ) : (

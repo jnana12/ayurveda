@@ -134,7 +134,12 @@ async function resolveWebImage(
 }
 
 function extractCustomImageUrl(obj: Record<string, string>): string | null {
-  const explicit = obj.image_url?.trim();
+  const explicit =
+    obj.image_url?.trim() ||
+    obj.drive_link?.trim() ||
+    obj.google_drive_link?.trim() ||
+    obj.image?.trim() ||
+    obj.photo?.trim();
   if (explicit) return toDriveDirectUrl(explicit);
 
   // Also support pasting a Google Drive / http URL into image_filename

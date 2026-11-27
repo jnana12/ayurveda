@@ -28,6 +28,35 @@ interface MedicineListProps {
 
 const QUICK_SYMPTOMS = ['Stress', 'Digestion', 'Sleep', 'Immunity', 'Memory'];
 
+function MedicineCardImage({
+  src,
+  alt,
+}: {
+  src: string | null;
+  alt: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src && failedSrc !== src);
+
+  if (showImage && src) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailedSrc(src)}
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#173A2C] via-[#22503D] to-[#2F6A51] text-white/80">
+      <Leaf className="h-10 w-10" />
+    </div>
+  );
+}
+
 export function MedicineList({
   medicines,
   allMedicines,
@@ -240,21 +269,7 @@ export function MedicineList({
               >
                 {/* Image */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EAE6DC] dark:bg-[#111A15]">
-                  {imgSrc ? (
-                    <img
-                      src={imgSrc}
-                      alt={med.medicine_name}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#173A2C] via-[#22503D] to-[#2F6A51] text-white/80">
-                      <Leaf className="h-10 w-10" />
-                    </div>
-                  )}
+                  <MedicineCardImage src={imgSrc} alt={med.medicine_name} />
 
                   {/* Scrim */}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />

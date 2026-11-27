@@ -112,19 +112,25 @@ async function syncFromGoogleSheet(): Promise<DeltaSyncResult> {
       }
     }
 
+    // Count rows removed from the sheet
+    const incomingIdSet = new Set(incoming.map((m) => m.sku_id));
+    const deletedCount = existing.filter((m) => !incomingIdSet.has(m.sku_id)).length;
+
     // Delete rows removed from the sheet
-    const incomingIds = incoming.map((m) => m.sku_id);
-    await localDb.deleteNotIn(incomingIds);
+    await localDb.deleteNotIn(Array.from(incomingIdSet));
 
     const now = new Date().toISOString();
+    const totalChanged = changed.length + deletedCount;
 
-    if (changed.length > 0) {
-      await localDb.upsertMany(changed);
+    if (totalChanged > 0) {
+      if (changed.length > 0) {
+        await localDb.upsertMany(changed);
+      }
       await persistLastSyncTimestamp(now);
       return {
         outcome: 'synced',
         isOnline: true,
-        syncedCount: changed.length,
+        syncedCount: totalChanged,
         lastSyncedAt: now,
         errorMessage: null,
       };

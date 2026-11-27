@@ -145,9 +145,8 @@ export function App() {
       errorMessage: result.errorMessage,
     });
 
-    if (result.outcome === 'synced' && result.syncedCount > 0) {
-      await refreshFromLocalDb();
-    }
+    // Always refresh UI after sync (handles deletions, additions, and edits)
+    await refreshFromLocalDb();
   }, [refreshFromLocalDb]);
 
   useEffect(() => {
@@ -195,9 +194,8 @@ export function App() {
           errorMessage: result.errorMessage,
         });
 
-        if (result.outcome === 'synced' && result.syncedCount > 0) {
-          await refreshFromLocalDb();
-        }
+        // Always refresh UI after sync
+        await refreshFromLocalDb();
 
         // Mark data ready for splash screen dismissal
         setDataReady(true);

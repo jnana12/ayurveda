@@ -210,9 +210,15 @@ export async function fetchSheetData(
   gid = '0',
 ): Promise<SheetMedicineRow[]> {
   const sheetId = extractSheetId(sheetUrlOrId);
-  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&gid=${gid}`;
+  // Cache-busting timestamp ensures Google's CDN / "Publish to web" cache
+  // doesn't serve stale data when the user edits the sheet from their phone.
+  const cacheBust = Date.now();
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&gid=${gid}&_t=${cacheBust}`;
 
-  const response = await fetch(url, { cache: 'no-store' });
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', Pragma: 'no-cache' },
+  });
   if (!response.ok) {
     throw new Error(`Google Sheet fetch failed (HTTP ${response.status})`);
   }
